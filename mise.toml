@@ -1,6 +1,21 @@
 [tools]
+# Just for Savant
+java = "temurin-21"
 ruby = "3.4"
 
 [tasks.install]
 description="Installs dependencies"
 run = "bundle install"
+
+# We don't need these to install ruby itself (see below) but we do need them to complete bundle install, due to
+# native gem dependencies. leaving it this way for now. We could also just do Ruby from source. but this is
+# a bit faster
+[bootstrap.packages]
+"apt:build-essential" = "latest"
+"apt:libssl-dev" = "latest"
+"apt:libyaml-dev" = "latest"
+"apt:zlib1g-dev" = "latest"
+
+# faster than compiling ruby from source, which is the default
+[settings.ruby]
+compile = false
