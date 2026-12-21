@@ -15,7 +15,6 @@ on:
         options:
           - build    # build only
           - publish  # build & publish to rubygems
-          - release  # build & release to svn
         default: build
 
 permissions:
@@ -37,26 +36,13 @@ jobs:
         with:
           version: 2026.11.7
 
-      - name: install savant
-        run: |
-          curl -O https://repository.savantbuild.org/org/savantbuild/savant-core/2.0.0/savant-2.0.0.tar.gz
-          tar xzvf savant-2.0.0.tar.gz
-          savant-2.0.0/bin/sb --version
-          SAVANT_PATH=$(realpath -s "./savant-2.0.0/bin")
-          echo "${SAVANT_PATH}" >> $GITHUB_PATH
-          mkdir -p ~/.savant/plugins
-          cat << EOF > ~/.savant/plugins/org.savantbuild.plugin.java.properties
-          21=${JAVA_HOME}
-          EOF
-
       - name: compile
-        shell: bash -l {0}
-        run: sb compile
+        run: mise run build
 
       ### Everything below this line will only run on a workflow_dispatch
 
       - name: set aws credentials
-        if: inputs.command == 'release' || inputs.command == 'publish'
+        if: inputs.command == 'publish'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: arn:aws:iam::752443094709:role/gha-fusionauth-ruby-client
@@ -64,7 +50,7 @@ jobs:
           aws-region: us-west-2
 
       - name: get secret
-        if: inputs.command == 'release' || inputs.command == 'publish'
+        if: inputs.command == 'publish'
         run: |
           while IFS=$'\t' read -r key value; do
             echo "::add-mask::${value}"
@@ -77,16 +63,12 @@ jobs:
             jq -r 'to_entries[] | [.key, .value] | @tsv')
 
       - name: set gem credentials
-        if: inputs.command == 'release' || inputs.command == 'publish'
+        if: inputs.command == 'publish'
         run: |
           mkdir -p ~/.gem
           echo ":rubygems_api_key: ${{ env.API_KEY }}" > ~/.gem/credentials
           chmod 600 ~/.gem/credentials
 
-      - name: release to svn
-        if: inputs.command == 'release'
-        run: sb release
-
       - name: publish to rubygems
         if: inputs.command == 'publish'
-        run: sb publish
+        run: mise run publish

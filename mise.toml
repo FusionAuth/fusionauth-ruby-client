@@ -1,11 +1,32 @@
 [tools]
-# Just for Savant
-java = "temurin-21"
 ruby = "3.4"
 
 [tasks.install]
 description="Installs dependencies"
 run = "bundle install"
+
+[tasks.clean]
+description = "Cleans build output"
+run = "rm -rf pkg"
+
+[tasks.build]
+description = "Builds the gem"
+run = "rake build"
+
+[tasks.test]
+description = "Runs the tests against a running FusionAuth instance"
+depends = ["build"]
+run = "rake test"
+
+[tasks.publish]
+description = "Builds the gem and pushes it to RubyGems"
+run = [
+  { task = "clean" },
+  { task = "build" },
+  '''
+  gem push "pkg/fusionauth_client-$(ruby -e 'puts Gem::Specification.load("fusionauth_client.gemspec").version').gem"
+  ''',
+]
 
 # We don't need these to install ruby itself (see below) but we do need them to complete bundle install, due to
 # native gem dependencies. leaving it this way for now. We could also just do Ruby from source. but this is
